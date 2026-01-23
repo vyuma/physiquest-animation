@@ -3,9 +3,9 @@ import React from 'react';
 const LoadingDots = () => {
   return (
     <div className="relative w-32 flex justify-center">
-      <div className="inline-block w-1 h-1 rounded-full bg-blue-500 m-1 animate-dot delay-0"></div>
-      <div className="inline-block w-1 h-1 rounded-full bg-blue-500 m-1 animate-dot delay-100"></div>
-      <div className="inline-block w-1 h-1 rounded-full bg-blue-500 m-1 animate-dot delay-200"></div>
+      <div className="inline-block w-1 h-1 rounded-full bg-cyan-400 m-1 animate-dot delay-0"></div>
+      <div className="inline-block w-1 h-1 rounded-full bg-cyan-400 m-1 animate-dot delay-100"></div>
+      <div className="inline-block w-1 h-1 rounded-full bg-cyan-400 m-1 animate-dot delay-200"></div>
 
       <style jsx>{`
         @keyframes anim-dot {

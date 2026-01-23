@@ -1,7 +1,9 @@
-import { useState } from "react";
+type TabsProps = {
+  activeTab: number;
+  setActiveTab: (tab: number) => void;
+};
 
-const Tabs = () => {
-  const [activeTab, setActiveTab] = useState(0);
+const Tabs = ({ activeTab, setActiveTab }: TabsProps) => {
 
   const tabData = [
     { 
@@ -50,10 +52,10 @@ const Tabs = () => {
           <button
             key={index}
             onClick={() => setActiveTab(index)}
-            className={`pt-1 pb-1 p-4 rounded-2xl flex items-center justify-center ${
+            className={`pt-1 pb-1 p-4 rounded-2xl flex items-center justify-center transition-all ${
               activeTab === index
-                ? "bg-sky-400 text-white dark:bg-sky-700"
-                : "bg-white text-slate-700 dark:bg-slate-700 dark:text-white"
+                ? "bg-cyan-500 text-white shadow-lg shadow-cyan-500/30 border border-cyan-400"
+                : "bg-slate-800 text-slate-300 border border-slate-600 hover:border-cyan-500/50 hover:text-cyan-400"
             }`}
           >
             {tab.icon}
@@ -62,10 +64,6 @@ const Tabs = () => {
         ))}
       </div>
 
-      {/* タブのコンテンツ */}
-      <div className="mt-4 rounded-lg">
-        {tabData[activeTab].content}
-      </div>
     </div>
   );
 };

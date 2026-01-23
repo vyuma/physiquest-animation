@@ -39,13 +39,13 @@ const Select_Tabs = () => {
   return (
     <div>
 
-      <nav className="relative z-0 flex border rounded-xl overflow-hidden dark:border-neutral-700" aria-label="Tabs">
+      <nav className="relative z-0 flex border border-slate-700 rounded-xl overflow-hidden" aria-label="Tabs">
         {["例", "内容"].map((name, index) => (
           <button
             key={index}
             type="button"
-            className={`min-w-0 flex-1 bg-white border-s border-b-2 py-2 px-2 text-sm font-medium text-center overflow-hidden focus:z-10 focus:outline-none disabled:opacity-50 disabled:pointer-events-none dark:bg-slate-700 dark:border-l-slate-800 dark:border-b-slate-800 dark:text-neutral-400  
-            ${activeTab === index + 1 ? "border-b-sky-400 text-gray-900 dark:text-white dark:bg-slate-800" : "text-gray-500 hover:text-gray-700 hover:bg-gray-50 dark:hover:text-white"}`}
+            className={`min-w-0 flex-1 bg-slate-800 border-s border-b-2 py-2 px-2 text-sm font-medium text-center overflow-hidden focus:z-10 focus:outline-none disabled:opacity-50 disabled:pointer-events-none border-l-slate-700 transition-all
+            ${activeTab === index + 1 ? "border-b-cyan-400 text-cyan-400 bg-slate-700" : "border-b-slate-700 text-slate-400 hover:text-cyan-400"}`}
             onClick={() => setActiveTab(index + 1)}
           >
             {name}

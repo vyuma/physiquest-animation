@@ -36,7 +36,7 @@ const ToggleSwitch = () => {
   return (
     <label
       htmlFor="darkModeToggle"
-      className={`relative inline-block h-8 w-14 cursor-pointer rounded-full transition border ${isChecked ? "bg-slate-700 border-cyan-500/50" : "bg-cyan-500 border-cyan-400"}`}
+      className={`relative inline-block h-8 w-14 cursor-pointer rounded-full transition-all border ${isChecked ? "bg-slate-700 border-cyan-500/50" : "bg-sky-200 border-cyan-400"}`}
     >
       <input
         type="checkbox"
@@ -46,7 +46,7 @@ const ToggleSwitch = () => {
         onChange={() => setIsChecked(!isChecked)}
       />
       <span
-        className={`absolute inset-y-0 start-0 z-10 m-1 inline-flex size-6 items-center justify-center rounded-full bg-slate-900 transition-all ${isChecked ? 'peer-checked:start-6' : ''}`}
+        className={`absolute inset-y-0 start-0 z-10 m-1 inline-flex size-6 items-center justify-center rounded-full transition-all ${isChecked ? 'bg-slate-900 peer-checked:start-6' : 'bg-white'}`}
       >
         {isChecked ? (
           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 stroke-current text-cyan-400" viewBox="0 0 24 24">

@@ -30,11 +30,11 @@ navigator.clipboard.writeText(textToCopy)
 return (
 <div className="flex flex-col w-full gap-2">
     <form className="flex flex-col gap-2 relative">
-    <SyntaxHighlighter language="python" className="w-full h-60 px-8 py-5 pb-10 !bg-slate-800 outline-none resize-none rounded-xl border border-cyan-500/30"
-        style={rainbow}
+    <SyntaxHighlighter language="python" className="w-full h-60 px-8 py-5 pb-10 !bg-slate-100 dark:!bg-slate-800 outline-none resize-none rounded-xl border border-cyan-400/40 dark:border-cyan-500/30 transition-colors"
+        style={isDarkMode() ? rainbow : docco}
         showLineNumbers={true}
     >
-        {code ? code.replace(/\\n/g, "\n").replace(/^"|"$/g, "") 
+        {code ? code.replace(/\\n/g, "\n").replace(/^"|"$/g, "")
         : defaultText}
     </SyntaxHighlighter>
     {/* コピー完了時の吹き出し */}
@@ -46,9 +46,9 @@ return (
     <button
         type="button"
         onClick={handleCopy}
-        className="absolute right-0 bottom-2 mb-1 mr-4 w-10 h-10 flex items-center justify-center hover:bg-slate-700 rounded-lg transition-colors"
+        className="absolute right-0 bottom-2 mb-1 mr-4 w-10 h-10 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
     >
-        <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 stroke-current text-cyan-400" viewBox="0 0 24 24">
+        <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 stroke-current text-cyan-600 dark:text-cyan-400" viewBox="0 0 24 24">
         <path
             fill="none"
             stroke="currentColor"

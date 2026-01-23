@@ -36,25 +36,29 @@ export default function ChatComponent() {
         }
     };
     return (
-        <div style={{ textAlign: "center", padding: "20px" }}>
-            <h2>動画生成</h2>
-            <input 
-                type="text" 
-                value={userPrompt} 
+        <div className="text-center p-5">
+            <h2 className="text-slate-800 dark:text-white text-xl font-bold mb-4">動画生成</h2>
+            <input
+                type="text"
+                value={userPrompt}
                 onChange={(e) => setUserPrompt(e.target.value)}
                 placeholder="プロンプトを入力してください"
-                style={{ padding: "8px", width: "80%", marginBottom: "10px" }}
+                className="p-2 w-4/5 mb-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white placeholder-slate-400"
             />
             <br />
-            <button onClick={generateVideo} disabled={loading}>
+            <button
+                onClick={generateVideo}
+                disabled={loading}
+                className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg disabled:bg-slate-400 disabled:cursor-not-allowed transition-colors"
+            >
                 {loading ? "生成中..." : "動画を生成"}
             </button>
 
-            {error && <p style={{ color: "red" }}>{error}</p>}
+            {error && <p className="text-red-500 mt-2">{error}</p>}
 
             {videoUrl && (
-                <div>
-                    <video controls width="400">
+                <div className="mt-4">
+                    <video controls width="400" className="mx-auto rounded-xl border border-cyan-400/40 dark:border-cyan-500/30">
                         <source src={videoUrl} type="video/mp4" />
                         お使いのブラウザは video タグをサポートしていません。
                     </video>

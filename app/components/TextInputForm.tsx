@@ -21,7 +21,7 @@ const TextInputForm = ({ input, handleSubmit, setInput, loading }: formProps) =>
   const Button = (loading: boolean, input: string) => {
     if (loading) {
       return (
-        <button type="submit" className="absolute right-0 bottom-4 mb-1 mr-4 w-10 h-10 rounded-full flex items-center justify-center bg-slate-600 cursor-not-allowed" disabled>
+        <button type="submit" className="absolute right-0 bottom-4 mb-1 mr-4 w-10 h-10 rounded-full flex items-center justify-center bg-slate-300 dark:bg-slate-600 cursor-not-allowed" disabled>
           <LoadingDots />
         </button>
       );
@@ -29,7 +29,7 @@ const TextInputForm = ({ input, handleSubmit, setInput, loading }: formProps) =>
       return (
         <button
           type="submit"
-          className={`absolute right-0 bottom-4 mb-1 mr-4 w-10 h-10 rounded-full flex items-center justify-center transition-all ${input ? "bg-cyan-500 hover:bg-cyan-400 shadow-lg shadow-cyan-500/30" : "bg-slate-600 cursor-not-allowed"}`}
+          className={`absolute right-0 bottom-4 mb-1 mr-4 w-10 h-10 rounded-full flex items-center justify-center transition-all ${input ? "bg-cyan-500 hover:bg-cyan-400 shadow-lg shadow-cyan-500/30" : "bg-slate-300 dark:bg-slate-600 cursor-not-allowed"}`}
           disabled={!input}
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 text-white" viewBox="0 0 24 24">
@@ -44,7 +44,7 @@ const TextInputForm = ({ input, handleSubmit, setInput, loading }: formProps) =>
     <div className="flex flex-col w-full gap-2">
       <form onSubmit={handleSubmit} className="flex flex-col gap-2 w-full relative">
         <textarea
-          className="w-full h-40 px-5 py-3 pb-10 outline-none resize-none rounded-3xl shadow-lg bg-slate-800 text-white border border-cyan-500/30 placeholder-slate-400 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all"
+          className="w-full h-40 px-5 py-3 pb-10 outline-none resize-none rounded-3xl shadow-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-white border border-cyan-400/40 dark:border-cyan-500/30 placeholder-slate-400 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all"
           placeholder="文章を入力して下さい"
           value={input}
           onChange={(e) => setInput(e.target.value)}

@@ -55,7 +55,7 @@ const Tabs = ({ activeTab, setActiveTab }: TabsProps) => {
             className={`pt-1 pb-1 p-4 rounded-2xl flex items-center justify-center transition-all ${
               activeTab === index
                 ? "bg-cyan-500 text-white shadow-lg shadow-cyan-500/30 border border-cyan-400"
-                : "bg-slate-800 text-slate-300 border border-slate-600 hover:border-cyan-500/50 hover:text-cyan-400"
+                : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 hover:border-cyan-500/50 hover:text-cyan-600 dark:hover:text-cyan-400"
             }`}
           >
             {tab.icon}

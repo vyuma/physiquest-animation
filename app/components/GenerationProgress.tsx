@@ -52,7 +52,7 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
     : 0;
 
   return (
-    <div className="w-full p-4 bg-slate-800 rounded-2xl shadow-lg border border-cyan-500/30">
+    <div className="w-full p-4 bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-cyan-400/40 dark:border-cyan-500/30 transition-colors">
       {/* ステータスヘッダー */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
@@ -69,19 +69,19 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
           {status === "failed" && (
             <div className="w-3 h-3 bg-red-500 rounded-full" />
           )}
-          <span className="font-medium text-slate-200">
+          <span className="font-medium text-slate-700 dark:text-slate-200">
             {status === "running" && "生成中"}
             {status === "pending" && "待機中"}
             {status === "failed" && "エラー"}
           </span>
         </div>
-        <span className="text-sm text-cyan-400">
+        <span className="text-sm text-cyan-600 dark:text-cyan-400">
           {Math.round(progress)}%
         </span>
       </div>
 
       {/* プログレスバー */}
-      <div className="w-full h-2 bg-slate-700 rounded-full overflow-hidden mb-4">
+      <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-4">
         <motion.div
           className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full shadow-lg shadow-cyan-500/50"
           initial={{ width: 0 }}
@@ -102,7 +102,7 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
             <span className="w-1.5 h-1.5 bg-cyan-500 rounded-full" />
             <span className="w-1.5 h-1.5 bg-cyan-500 rounded-full" />
           </motion.div>
-          <span className="text-sm text-slate-300">
+          <span className="text-sm text-slate-600 dark:text-slate-300">
             {stepLabels[currentStep]}
           </span>
         </div>
@@ -118,7 +118,7 @@ const GenerationProgress: React.FC<GenerationProgressProps> = ({
                   ? "bg-cyan-400"
                   : index === currentStepIndex
                   ? "bg-cyan-500 shadow-lg shadow-cyan-500/50"
-                  : "bg-slate-600"
+                  : "bg-slate-300 dark:bg-slate-600"
               }`}
               animate={
                 index === currentStepIndex

@@ -9,8 +9,10 @@ interface UseJobStreamResult {
   currentStep: JobStep | null;
   progress: number;
   videoId: string | null;
+  generationId: number | null;
   error: string | null;
   isConnected: boolean;
+  message: string | null;
 }
 
 export function useJobStream(jobId: string | null): UseJobStreamResult {
@@ -18,8 +20,10 @@ export function useJobStream(jobId: string | null): UseJobStreamResult {
   const [currentStep, setCurrentStep] = useState<JobStep | null>(null);
   const [progress, setProgress] = useState<number>(0);
   const [videoId, setVideoId] = useState<string | null>(null);
+  const [generationId, setGenerationId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState<boolean>(false);
+  const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     // SSR時はEventSourceを使用しない
@@ -31,8 +35,10 @@ export function useJobStream(jobId: string | null): UseJobStreamResult {
       setCurrentStep(null);
       setProgress(0);
       setVideoId(null);
+      setGenerationId(null);
       setError(null);
       setIsConnected(false);
+      setMessage(null);
       return;
     }
 
@@ -50,7 +56,10 @@ export function useJobStream(jobId: string | null): UseJobStreamResult {
         const data = JSON.parse(event.data);
         setStatus(data.status);
         setCurrentStep(data.current_step);
-        setProgress(data.progress);
+        setProgress(data.progress * 100); // 0-1 -> 0-100
+        if (data.message) {
+          setMessage(data.message);
+        }
       } catch (e) {
         console.error("Progress event parse error:", e);
       }
@@ -62,7 +71,11 @@ export function useJobStream(jobId: string | null): UseJobStreamResult {
         const data = JSON.parse(event.data);
         setStatus("completed");
         setVideoId(data.video_id);
+        setGenerationId(data.generation_id);
         setProgress(100);
+        if (data.message) {
+          setMessage(data.message);
+        }
         eventSource.close();
         setIsConnected(false);
       } catch (e) {
@@ -103,13 +116,32 @@ export function useJobStream(jobId: string | null): UseJobStreamResult {
           setCurrentStep(data.current_step);
         }
         if (data.progress !== undefined) {
-          setProgress(data.progress);
+          // 進捗は0-1か0-100のどちらでも対応
+          const progressValue = data.progress <= 1 ? data.progress * 100 : data.progress;
+          setProgress(progressValue);
         }
         if (data.video_id) {
           setVideoId(data.video_id);
         }
+        if (data.generation_id) {
+          setGenerationId(data.generation_id);
+        }
         if (data.error) {
           setError(data.error);
+        }
+        if (data.message) {
+          setMessage(data.message);
+        }
+
+        // 完了時
+        if (data.status === "completed" && data.video_id) {
+          eventSource.close();
+          setIsConnected(false);
+        }
+        // エラー時
+        if (data.status === "failed") {
+          eventSource.close();
+          setIsConnected(false);
         }
       } catch (e) {
         // JSON以外のメッセージは無視
@@ -128,7 +160,9 @@ export function useJobStream(jobId: string | null): UseJobStreamResult {
     currentStep,
     progress,
     videoId,
+    generationId,
     error,
     isConnected,
+    message,
   };
 }

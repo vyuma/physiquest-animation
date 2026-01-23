@@ -1,16 +1,30 @@
 @import "tailwindcss";
 
 @theme {
+  /* Cyber colors */
   --color-cyber-dark: #0f172a;
   --color-cyber-darker: #020617;
   --color-cyber-blue: #0ea5e9;
   --color-cyber-blue-light: #38bdf8;
   --color-cyber-accent: #06b6d4;
+
+  /* Light mode cyber colors */
+  --color-cyber-light: #f0f9ff;
+  --color-cyber-light-accent: #e0f2fe;
+  --color-cyber-light-border: #7dd3fc;
 }
 
 @variant dark (&:where(.dark, .dark *));
 
+/* Light mode (default) */
 :root {
+  --foreground-rgb: 15, 23, 42;
+  --background-start-rgb: 240, 249, 255;
+  --background-end-rgb: 224, 242, 254;
+}
+
+/* Dark mode */
+.dark {
   --foreground-rgb: 255, 255, 255;
   --background-start-rgb: 15, 23, 42;
   --background-end-rgb: 2, 6, 23;
@@ -24,6 +38,7 @@ body {
       rgb(var(--background-end-rgb))
     );
   min-height: 100vh;
+  transition: background 0.3s ease, color 0.3s ease;
 }
 
 @utility text-balance {

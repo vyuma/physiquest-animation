@@ -24,13 +24,13 @@ const EditForm: React.FC<EditFormProps> = ({
   };
 
   return (
-    <div className="w-full p-4 bg-slate-800 rounded-2xl shadow-lg border border-cyan-500/30">
-      <h3 className="text-sm font-medium text-cyan-400 mb-3">
+    <div className="w-full p-4 bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-cyan-400/40 dark:border-cyan-500/30 transition-colors">
+      <h3 className="text-sm font-medium text-cyan-600 dark:text-cyan-400 mb-3">
         動画を編集
       </h3>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <textarea
-          className="w-full h-24 px-4 py-3 outline-none resize-none rounded-xl bg-slate-700 text-slate-200 placeholder-slate-400 text-sm border border-slate-600 focus:border-cyan-500/50 transition-all"
+          className="w-full h-24 px-4 py-3 outline-none resize-none rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 placeholder-slate-400 text-sm border border-slate-300 dark:border-slate-600 focus:border-cyan-500/50 transition-all"
           placeholder="編集の指示を入力してください（例：色を赤に変更、速度を2倍に）"
           value={enhancePrompt}
           onChange={(e) => setEnhancePrompt(e.target.value)}
@@ -43,7 +43,7 @@ const EditForm: React.FC<EditFormProps> = ({
             className={`px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-medium transition-all ${
               enhancePrompt.trim() && !loading && !disabled
                 ? "bg-cyan-500 hover:bg-cyan-400 text-white shadow-lg shadow-cyan-500/30"
-                : "bg-slate-600 text-slate-400 cursor-not-allowed"
+                : "bg-slate-300 dark:bg-slate-600 text-slate-400 cursor-not-allowed"
             }`}
           >
             {loading ? (

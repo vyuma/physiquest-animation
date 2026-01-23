@@ -12,10 +12,11 @@ export default function Page() {
     selectSession,
     createNewSession,
     deleteSession,
+    isLoadingSession,
   } = useVideoGeneration();
 
   return (
-    <div className="flex flex-col h-screen bg-slate-900">
+    <div className="flex flex-col h-screen bg-slate-100 dark:bg-slate-900 transition-colors">
       <Headers />
       <div className="flex flex-1 overflow-hidden">
         {/* サイドバー */}
@@ -25,6 +26,7 @@ export default function Page() {
           onSelectSession={selectSession}
           onNewSession={createNewSession}
           onDeleteSession={deleteSession}
+          isLoadingSession={isLoadingSession}
         />
 
         {/* メインチャットエリア */}

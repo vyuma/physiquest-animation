@@ -2,7 +2,9 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { Components } from "react-markdown";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
 import { ChatMessage as ChatMessageType } from "@/app/type/apiTypes";
 
 interface ChatMessageProps {
@@ -21,6 +23,191 @@ const stepLabels: Record<string, string> = {
   finalizing: "完了処理中...",
 };
 
+// ユーザーメッセージ用のMarkdownコンポーネント（白テキスト、高コントラスト）
+const userMarkdownComponents: Components = {
+  h1: ({ children }) => (
+    <h1 className="text-base font-bold text-white mb-2 mt-2 first:mt-0">
+      {children}
+    </h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className="text-sm font-semibold text-white mb-1.5 mt-2">
+      {children}
+    </h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className="text-sm font-semibold text-cyan-50 mb-1 mt-1.5">
+      {children}
+    </h3>
+  ),
+  p: ({ children }) => (
+    <p className="text-sm text-white mb-2 last:mb-0 leading-relaxed">
+      {children}
+    </p>
+  ),
+  ul: ({ children }) => (
+    <ul className="text-sm text-white list-disc list-inside mb-2 space-y-0.5">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="text-sm text-white list-decimal list-inside mb-2 space-y-0.5">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => (
+    <li className="text-sm text-white">{children}</li>
+  ),
+  code: ({ children }) => (
+    <code className="bg-cyan-900/60 px-1 py-0.5 rounded text-xs font-mono text-cyan-50">
+      {children}
+    </code>
+  ),
+  pre: ({ children }) => (
+    <pre className="bg-cyan-900/60 p-2 rounded-lg overflow-x-auto mb-2 text-xs code-scrollbar-user">
+      {children}
+    </pre>
+  ),
+  strong: ({ children }) => (
+    <strong className="font-bold text-white">{children}</strong>
+  ),
+  em: ({ children }) => (
+    <em className="italic text-cyan-50">{children}</em>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="border-l-2 border-cyan-200 pl-3 my-2 text-cyan-50 italic">
+      {children}
+    </blockquote>
+  ),
+};
+
+// システム/アシスタントメッセージ用のMarkdownコンポーネント（ダークモード対応）
+const systemMarkdownComponents: Components = {
+  h1: ({ children }) => (
+    <h1 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-2 mt-2 first:mt-0">
+      {children}
+    </h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-1.5 mt-2">
+      {children}
+    </h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1 mt-1.5">
+      {children}
+    </h3>
+  ),
+  p: ({ children }) => (
+    <p className="text-sm text-slate-700 dark:text-slate-300 mb-2 last:mb-0 leading-relaxed">
+      {children}
+    </p>
+  ),
+  ul: ({ children }) => (
+    <ul className="text-sm text-slate-700 dark:text-slate-300 list-disc list-inside mb-2 space-y-0.5">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="text-sm text-slate-700 dark:text-slate-300 list-decimal list-inside mb-2 space-y-0.5">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => (
+    <li className="text-sm text-slate-700 dark:text-slate-300">{children}</li>
+  ),
+  code: ({ children }) => (
+    <code className="bg-slate-300 dark:bg-slate-600 px-1 py-0.5 rounded text-xs font-mono text-slate-800 dark:text-slate-200">
+      {children}
+    </code>
+  ),
+  pre: ({ children }) => (
+    <pre className="bg-slate-300 dark:bg-slate-600 p-2 rounded-lg overflow-x-auto mb-2 text-xs code-scrollbar">
+      {children}
+    </pre>
+  ),
+  strong: ({ children }) => (
+    <strong className="font-semibold text-slate-800 dark:text-slate-100">{children}</strong>
+  ),
+  em: ({ children }) => (
+    <em className="italic text-slate-600 dark:text-slate-400">{children}</em>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="border-l-2 border-slate-400 dark:border-slate-500 pl-3 my-2 text-slate-600 dark:text-slate-400 italic">
+      {children}
+    </blockquote>
+  ),
+};
+
+// エラーメッセージ用のMarkdownコンポーネント
+const errorMarkdownComponents: Components = {
+  p: ({ children }) => (
+    <p className="text-sm text-red-600 dark:text-red-400 mb-2 last:mb-0 leading-relaxed">
+      {children}
+    </p>
+  ),
+  strong: ({ children }) => (
+    <strong className="font-semibold text-red-700 dark:text-red-300">{children}</strong>
+  ),
+  code: ({ children }) => (
+    <code className="bg-red-200 dark:bg-red-800/50 px-1 py-0.5 rounded text-xs font-mono">
+      {children}
+    </code>
+  ),
+};
+
+// プランメッセージ用のMarkdownコンポーネント
+const planMarkdownComponents: Components = {
+  h1: ({ children }) => (
+    <h1 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2 mt-3 first:mt-0">
+      {children}
+    </h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-2 mt-3">
+      {children}
+    </h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1 mt-2">
+      {children}
+    </h3>
+  ),
+  p: ({ children }) => (
+    <p className="text-sm text-slate-700 dark:text-slate-300 mb-2 leading-relaxed">
+      {children}
+    </p>
+  ),
+  ul: ({ children }) => (
+    <ul className="text-sm text-slate-700 dark:text-slate-300 list-disc list-inside mb-2 space-y-1">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="text-sm text-slate-700 dark:text-slate-300 list-decimal list-inside mb-2 space-y-1">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => (
+    <li className="text-sm text-slate-700 dark:text-slate-300">{children}</li>
+  ),
+  code: ({ children }) => (
+    <code className="bg-slate-200 dark:bg-slate-700 px-1 py-0.5 rounded text-xs font-mono text-purple-600 dark:text-purple-400">
+      {children}
+    </code>
+  ),
+  pre: ({ children }) => (
+    <pre className="bg-slate-200 dark:bg-slate-700 p-3 rounded-lg overflow-x-auto mb-2 code-scrollbar">
+      {children}
+    </pre>
+  ),
+  strong: ({ children }) => (
+    <strong className="font-semibold text-slate-800 dark:text-slate-100">
+      {children}
+    </strong>
+  ),
+};
+
 export default function ChatMessage({ message }: ChatMessageProps) {
   // ユーザーメッセージ
   if (message.type === "user") {
@@ -30,9 +217,17 @@ export default function ChatMessage({ message }: ChatMessageProps) {
         animate={{ opacity: 1, y: 0 }}
         className="flex justify-end mb-4"
       >
-        <div className="max-w-[80%] px-4 py-3 bg-cyan-600 text-white rounded-2xl rounded-br-sm shadow-md">
-          <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-          <span className="text-xs text-cyan-200 mt-1 block">
+        <div className="max-w-[80%] px-4 py-3 bg-cyan-700 dark:bg-cyan-800 text-white rounded-2xl rounded-br-sm shadow-md">
+          <div className="prose prose-sm prose-invert max-w-none">
+            <ReactMarkdown
+              remarkPlugins={[remarkMath]}
+              rehypePlugins={[rehypeKatex]}
+              components={userMarkdownComponents}
+            >
+              {message.content}
+            </ReactMarkdown>
+          </div>
+          <span className="text-xs text-cyan-300 mt-1 block">
             {message.timestamp.toLocaleTimeString()}
           </span>
         </div>
@@ -49,7 +244,15 @@ export default function ChatMessage({ message }: ChatMessageProps) {
         className="flex justify-start mb-4"
       >
         <div className="max-w-[80%] px-4 py-3 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-2xl rounded-bl-sm shadow-md">
-          <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+          <div className="prose prose-sm max-w-none dark:prose-invert">
+            <ReactMarkdown
+              remarkPlugins={[remarkMath]}
+              rehypePlugins={[rehypeKatex]}
+              components={systemMarkdownComponents}
+            >
+              {message.content}
+            </ReactMarkdown>
+          </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 block">
             {message.timestamp.toLocaleTimeString()}
           </span>
@@ -102,7 +305,15 @@ export default function ChatMessage({ message }: ChatMessageProps) {
         className="flex justify-start mb-4"
       >
         <div className="max-w-[80%] px-4 py-3 bg-red-100 dark:bg-red-900/30 border border-red-400/50 dark:border-red-500/50 text-red-600 dark:text-red-400 rounded-2xl rounded-bl-sm shadow-md">
-          <p className="text-sm">{message.content}</p>
+          <div className="prose prose-sm max-w-none">
+            <ReactMarkdown
+              remarkPlugins={[remarkMath]}
+              rehypePlugins={[rehypeKatex]}
+              components={errorMarkdownComponents}
+            >
+              {message.content}
+            </ReactMarkdown>
+          </div>
           <span className="text-xs text-red-500/70 mt-1 block">
             {message.timestamp.toLocaleTimeString()}
           </span>
@@ -138,58 +349,11 @@ export default function ChatMessage({ message }: ChatMessageProps) {
               {message.content}
             </span>
           </div>
-          <div className="bg-white dark:bg-slate-800 rounded-lg p-4 max-h-64 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-800 rounded-lg p-4 max-h-64 overflow-y-auto scrollbar-thin">
             <ReactMarkdown
-              components={{
-                h1: ({ children }) => (
-                  <h1 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2 mt-3 first:mt-0">
-                    {children}
-                  </h1>
-                ),
-                h2: ({ children }) => (
-                  <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-2 mt-3">
-                    {children}
-                  </h2>
-                ),
-                h3: ({ children }) => (
-                  <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1 mt-2">
-                    {children}
-                  </h3>
-                ),
-                p: ({ children }) => (
-                  <p className="text-sm text-slate-700 dark:text-slate-300 mb-2 leading-relaxed">
-                    {children}
-                  </p>
-                ),
-                ul: ({ children }) => (
-                  <ul className="text-sm text-slate-700 dark:text-slate-300 list-disc list-inside mb-2 space-y-1">
-                    {children}
-                  </ul>
-                ),
-                ol: ({ children }) => (
-                  <ol className="text-sm text-slate-700 dark:text-slate-300 list-decimal list-inside mb-2 space-y-1">
-                    {children}
-                  </ol>
-                ),
-                li: ({ children }) => (
-                  <li className="text-sm text-slate-700 dark:text-slate-300">{children}</li>
-                ),
-                code: ({ children }) => (
-                  <code className="bg-slate-200 dark:bg-slate-700 px-1 py-0.5 rounded text-xs font-mono text-purple-600 dark:text-purple-400">
-                    {children}
-                  </code>
-                ),
-                pre: ({ children }) => (
-                  <pre className="bg-slate-200 dark:bg-slate-700 p-3 rounded-lg overflow-x-auto mb-2">
-                    {children}
-                  </pre>
-                ),
-                strong: ({ children }) => (
-                  <strong className="font-semibold text-slate-800 dark:text-slate-100">
-                    {children}
-                  </strong>
-                ),
-              }}
+              remarkPlugins={[remarkMath]}
+              rehypePlugins={[rehypeKatex]}
+              components={planMarkdownComponents}
             >
               {message.planContent}
             </ReactMarkdown>

@@ -49,7 +49,7 @@ export default function SessionSidebar({
       </div>
 
       {/* セッションリスト */}
-      <div className="flex-1 overflow-y-auto p-2">
+      <div className="flex-1 overflow-y-auto p-2 scrollbar-thin">
         {existingSessions.length === 0 && !tempSession ? (
           <p className="text-slate-500 dark:text-slate-400 text-sm text-center py-4">
             セッションがありません

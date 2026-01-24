@@ -104,12 +104,12 @@ export default function ChatContainer() {
                   animate={{ opacity: 1, y: 0 }}
                   className="flex justify-start mb-4"
                 >
-                  <div className="max-w-[80%] px-4 py-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-400/40 dark:border-purple-500/30 rounded-2xl rounded-bl-sm shadow-md">
+                  <div className="max-w-[80%] px-4 py-4 bg-teal-50 dark:bg-teal-900/20 border border-teal-400/40 dark:border-teal-500/30 rounded-2xl rounded-bl-sm shadow-md">
                     <div className="flex items-center gap-3">
                       {/* 動的なアイコンアニメーション */}
                       <div className="relative">
                         <motion.div
-                          className="w-8 h-8 border-2 border-purple-400/30 dark:border-purple-500/30 border-t-purple-500 dark:border-t-purple-400 rounded-full"
+                          className="w-8 h-8 border-2 border-teal-400/30 dark:border-teal-500/30 border-t-teal-500 dark:border-t-teal-400 rounded-full"
                           animate={{ rotate: 360 }}
                           transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                         />
@@ -120,7 +120,7 @@ export default function ChatContainer() {
                         >
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
-                            className="w-4 h-4 text-purple-500 dark:text-purple-400"
+                            className="w-4 h-4 text-teal-500 dark:text-teal-400"
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
@@ -133,7 +133,7 @@ export default function ChatContainer() {
                       </div>
                       <div>
                         <div className="flex items-center gap-1">
-                          <span className="text-sm font-medium text-purple-600 dark:text-purple-400">
+                          <span className="text-sm font-medium text-teal-600 dark:text-teal-400">
                             プランを作成中
                           </span>
                           {/* ドットアニメーション */}
@@ -144,7 +144,7 @@ export default function ChatContainer() {
                             {[0, 1, 2].map((i) => (
                               <motion.span
                                 key={i}
-                                className="w-1 h-1 bg-purple-500 dark:bg-purple-400 rounded-full"
+                                className="w-1 h-1 bg-teal-500 dark:bg-teal-400 rounded-full"
                                 animate={{ opacity: [0.3, 1, 0.3] }}
                                 transition={{
                                   duration: 1,
@@ -155,15 +155,15 @@ export default function ChatContainer() {
                             ))}
                           </motion.span>
                         </div>
-                        <p className="text-xs text-purple-500/70 dark:text-purple-400/70 mt-0.5">
+                        <p className="text-xs text-teal-500/70 dark:text-teal-400/70 mt-0.5">
                           AIがアニメーションの構成を考えています
                         </p>
                       </div>
                     </div>
                     {/* プログレスバー風アニメーション */}
-                    <div className="mt-3 w-full h-1.5 bg-purple-200/50 dark:bg-purple-800/30 rounded-full overflow-hidden">
+                    <div className="mt-3 w-full h-1.5 bg-teal-200/50 dark:bg-teal-800/30 rounded-full overflow-hidden">
                       <motion.div
-                        className="h-full bg-gradient-to-r from-purple-400 via-purple-500 to-purple-400"
+                        className="h-full bg-gradient-to-r from-teal-400 via-teal-500 to-teal-400"
                         animate={{
                           x: ["-100%", "100%"],
                         }}

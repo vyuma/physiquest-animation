@@ -15,7 +15,7 @@ const Headers = ({ onMenuClick, isSidebarOpen }: HeadersProps) => {
   const { user, loading } = useAuth();
 
   return (
-    <div className="w-full bg-white dark:bg-slate-800 h-14 md:h-16 flex justify-between items-center px-3 md:px-6 shadow-lg border-b border-cyan-400/40 dark:border-cyan-500/30 transition-colors">
+    <div className="w-full bg-white dark:bg-slate-800 h-14 md:h-16 flex justify-between items-center px-3 md:px-6 pt-[env(safe-area-inset-top)] shadow-lg border-b border-cyan-400/40 dark:border-cyan-500/30 transition-colors flex-shrink-0">
       <div className="flex items-center gap-2 md:gap-4">
         {/* ハンバーガーメニュー / サイドバートグル */}
         <button

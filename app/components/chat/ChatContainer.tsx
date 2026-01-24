@@ -196,7 +196,7 @@ export default function ChatContainer() {
 
       {/* 入力エリア */}
       {!isPlanReview && (
-        <div className="border-t border-cyan-400/30 dark:border-cyan-500/20 p-2 sm:p-4 bg-white/80 dark:bg-slate-800/50 transition-colors">
+        <div className="border-t border-cyan-400/30 dark:border-cyan-500/20 p-2 sm:p-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:pb-[calc(1rem+env(safe-area-inset-bottom))] bg-white/80 dark:bg-slate-800/50 transition-colors">
           <div className="max-w-4xl mx-auto">
             {/* モード選択（新規セッションのみ表示） */}
             {isNewSession && (

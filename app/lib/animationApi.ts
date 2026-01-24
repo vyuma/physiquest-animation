@@ -227,3 +227,37 @@ export const waitForJobCompletion = async (
     await new Promise((resolve) => setTimeout(resolve, pollingInterval));
   }
 };
+
+/**
+ * RAG登録レスポンス
+ */
+export interface RegisterRagResponse {
+  ok: boolean;
+  video_id: string;
+  message?: string;
+}
+
+/**
+ * RAG用に動画を登録（いいね機能）
+ * POST /api/register_rag/{video_id}
+ *
+ * 処理内容:
+ * 1. manim_codeの内容をgemini2.5-flash-liteで要約
+ * 2. 要約した内容を埋め込みベクトル化
+ * 3. video_idと要約内容とともにRAGに登録
+ */
+export const registerVideoToRag = async (
+  videoId: string
+): Promise<RegisterRagResponse> => {
+  const response = await fetch(`/api/register_rag/${videoId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || "RAG登録に失敗しました");
+  }
+
+  return response.json();
+};

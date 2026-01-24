@@ -55,9 +55,9 @@ export default function SessionSidebar({
         }}
         transition={{ duration: 0.2, ease: "easeInOut" }}
         className={`
-          h-full bg-slate-100 dark:bg-slate-800 border-r border-cyan-400/30 dark:border-cyan-500/20
+          h-full h-[100dvh] md:h-full bg-slate-100 dark:bg-slate-800 border-r border-cyan-400/30 dark:border-cyan-500/20
           flex flex-col transition-colors overflow-hidden
-          fixed md:relative z-50 md:z-auto
+          fixed md:relative z-50 md:z-auto top-0 left-0
           ${isOpen ? "w-64" : "w-0"}
         `}
       >

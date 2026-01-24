@@ -278,23 +278,24 @@ function VideoMessage({ message }: { message: ChatMessageType }) {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex justify-start mb-4"
+      className="flex justify-start mb-3 sm:mb-4"
     >
-      <div className="max-w-[90%] p-4 bg-slate-100 dark:bg-slate-800 border border-cyan-400/40 dark:border-cyan-500/30 rounded-2xl rounded-bl-sm shadow-md">
-        <p className="text-sm text-cyan-600 dark:text-cyan-400 mb-3">動画が生成されました</p>
+      <div className="max-w-[95%] sm:max-w-[90%] p-2 sm:p-4 bg-slate-100 dark:bg-slate-800 border border-cyan-400/40 dark:border-cyan-500/30 rounded-2xl rounded-bl-sm shadow-md">
+        <p className="text-xs sm:text-sm text-cyan-600 dark:text-cyan-400 mb-2 sm:mb-3">動画が生成されました</p>
         <video
           controls
-          className="w-full max-w-lg rounded-xl border border-cyan-400/30 dark:border-cyan-500/20"
+          className="w-full rounded-lg sm:rounded-xl border border-cyan-400/30 dark:border-cyan-500/20"
           autoPlay
           muted
+          playsInline
         >
           <source src={message.videoUrl} type="video/mp4" />
         </video>
-        <div className="flex items-center gap-2 mt-3">
+        <div className="flex flex-wrap items-center gap-2 mt-2 sm:mt-3">
           <a
             href={message.videoUrl}
             download="animation.mp4"
-            className="px-3 py-1.5 text-xs bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors"
+            className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors"
           >
             ダウンロード
           </a>
@@ -302,7 +303,7 @@ function VideoMessage({ message }: { message: ChatMessageType }) {
             <button
               onClick={handleLike}
               disabled={isLiked || isLoading}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-colors ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs rounded-lg transition-colors ${
                 isLiked
                   ? "bg-pink-500 text-white cursor-default"
                   : isLoading
@@ -313,7 +314,7 @@ function VideoMessage({ message }: { message: ChatMessageType }) {
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`}
+                className={`w-3 h-3 sm:w-4 sm:h-4 ${isLiked ? "fill-current" : ""}`}
                 viewBox="0 0 24 24"
                 fill={isLiked ? "currentColor" : "none"}
                 stroke="currentColor"
@@ -321,14 +322,15 @@ function VideoMessage({ message }: { message: ChatMessageType }) {
               >
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
               </svg>
-              {isLoading ? "登録中..." : isLiked ? "登録済み" : "いいね"}
+              <span className="hidden xs:inline">{isLoading ? "登録中..." : isLiked ? "登録済み" : "いいね"}</span>
+              <span className="xs:hidden">{isLoading ? "..." : isLiked ? "済" : ""}</span>
             </button>
           )}
         </div>
         {error && (
-          <p className="text-xs text-red-500 mt-1">{error}</p>
+          <p className="text-[10px] sm:text-xs text-red-500 mt-1">{error}</p>
         )}
-        <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">
+        <span className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-2 block">
           {message.timestamp.toLocaleTimeString()}
         </span>
       </div>
@@ -343,9 +345,9 @@ export default function ChatMessage({ message }: ChatMessageProps) {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex justify-end mb-4"
+        className="flex justify-end mb-3 sm:mb-4"
       >
-        <div className="max-w-[80%] px-4 py-3 bg-cyan-700 dark:bg-cyan-800 text-white rounded-2xl rounded-br-sm shadow-md">
+        <div className="max-w-[85%] sm:max-w-[80%] px-3 sm:px-4 py-2 sm:py-3 bg-cyan-700 dark:bg-cyan-800 text-white rounded-2xl rounded-br-sm shadow-md">
           <div className="prose prose-sm prose-invert max-w-none">
             <ReactMarkdown
               remarkPlugins={[remarkMath]}
@@ -355,7 +357,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
               {message.content}
             </ReactMarkdown>
           </div>
-          <span className="text-xs text-cyan-300 mt-1 block">
+          <span className="text-[10px] sm:text-xs text-cyan-300 mt-1 block">
             {message.timestamp.toLocaleTimeString()}
           </span>
         </div>
@@ -369,9 +371,9 @@ export default function ChatMessage({ message }: ChatMessageProps) {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex justify-start mb-4"
+        className="flex justify-start mb-3 sm:mb-4"
       >
-        <div className="max-w-[80%] px-4 py-3 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-2xl rounded-bl-sm shadow-md">
+        <div className="max-w-[85%] sm:max-w-[80%] px-3 sm:px-4 py-2 sm:py-3 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-2xl rounded-bl-sm shadow-md">
           <div className="prose prose-sm max-w-none dark:prose-invert">
             <ReactMarkdown
               remarkPlugins={[remarkMath]}
@@ -381,7 +383,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
               {message.content}
             </ReactMarkdown>
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 block">
+          <span className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 block">
             {message.timestamp.toLocaleTimeString()}
           </span>
         </div>
@@ -395,20 +397,20 @@ export default function ChatMessage({ message }: ChatMessageProps) {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex justify-start mb-4"
+        className="flex justify-start mb-3 sm:mb-4"
       >
-        <div className="max-w-[80%] px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-cyan-400/40 dark:border-cyan-500/30 rounded-2xl rounded-bl-sm shadow-md">
+        <div className="max-w-[90%] sm:max-w-[80%] px-3 sm:px-4 py-2 sm:py-3 bg-slate-100 dark:bg-slate-800 border border-cyan-400/40 dark:border-cyan-500/30 rounded-2xl rounded-bl-sm shadow-md">
           <div className="flex items-center gap-2 mb-2">
             <motion.div
               className="w-2 h-2 bg-cyan-500 rounded-full"
               animate={{ scale: [1, 1.2, 1] }}
               transition={{ duration: 1, repeat: Infinity }}
             />
-            <span className="text-sm text-cyan-600 dark:text-cyan-400">
+            <span className="text-xs sm:text-sm text-cyan-600 dark:text-cyan-400">
               {message.currentStep ? stepLabels[message.currentStep] || message.currentStep : "処理中..."}
             </span>
           </div>
-          <div className="w-full h-2 bg-slate-300 dark:bg-slate-700 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 sm:h-2 bg-slate-300 dark:bg-slate-700 rounded-full overflow-hidden">
             <motion.div
               className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"
               initial={{ width: 0 }}
@@ -416,7 +418,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
               transition={{ duration: 0.3 }}
             />
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">
+          <span className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-2 block">
             {Math.round(message.progress || 0)}%
           </span>
         </div>
@@ -430,9 +432,9 @@ export default function ChatMessage({ message }: ChatMessageProps) {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex justify-start mb-4"
+        className="flex justify-start mb-3 sm:mb-4"
       >
-        <div className="max-w-[80%] px-4 py-3 bg-red-100 dark:bg-red-900/30 border border-red-400/50 dark:border-red-500/50 text-red-600 dark:text-red-400 rounded-2xl rounded-bl-sm shadow-md">
+        <div className="max-w-[90%] sm:max-w-[80%] px-3 sm:px-4 py-2 sm:py-3 bg-red-100 dark:bg-red-900/30 border border-red-400/50 dark:border-red-500/50 text-red-600 dark:text-red-400 rounded-2xl rounded-bl-sm shadow-md">
           <div className="prose prose-sm max-w-none">
             <ReactMarkdown
               remarkPlugins={[remarkMath]}
@@ -442,7 +444,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
               {message.content}
             </ReactMarkdown>
           </div>
-          <span className="text-xs text-red-500/70 mt-1 block">
+          <span className="text-[10px] sm:text-xs text-red-500/70 mt-1 block">
             {message.timestamp.toLocaleTimeString()}
           </span>
         </div>
@@ -456,13 +458,13 @@ export default function ChatMessage({ message }: ChatMessageProps) {
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex justify-start mb-4"
+        className="flex justify-start mb-3 sm:mb-4"
       >
-        <div className="max-w-[90%] w-full p-4 bg-teal-50 dark:bg-teal-900/20 border border-teal-400/40 dark:border-teal-500/30 rounded-2xl rounded-bl-sm shadow-md">
-          <div className="flex items-center gap-2 mb-3">
+        <div className="max-w-[95%] sm:max-w-[90%] w-full p-2 sm:p-4 bg-teal-50 dark:bg-teal-900/20 border border-teal-400/40 dark:border-teal-500/30 rounded-2xl rounded-bl-sm shadow-md">
+          <div className="flex items-center gap-2 mb-2 sm:mb-3">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              className="w-5 h-5 text-teal-600 dark:text-teal-400"
+              className="w-4 h-4 sm:w-5 sm:h-5 text-teal-600 dark:text-teal-400"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -473,11 +475,11 @@ export default function ChatMessage({ message }: ChatMessageProps) {
               <line x1="16" y1="13" x2="8" y2="13" />
               <line x1="16" y1="17" x2="8" y2="17" />
             </svg>
-            <span className="text-sm font-medium text-teal-600 dark:text-teal-400">
+            <span className="text-xs sm:text-sm font-medium text-teal-600 dark:text-teal-400">
               {message.content}
             </span>
           </div>
-          <div className="bg-white dark:bg-slate-800 rounded-lg p-4 max-h-64 overflow-y-auto scrollbar-thin">
+          <div className="bg-white dark:bg-slate-800 rounded-lg p-2 sm:p-4 max-h-48 sm:max-h-64 overflow-y-auto scrollbar-thin">
             <ReactMarkdown
               remarkPlugins={[remarkMath]}
               rehypePlugins={[rehypeKatex]}
@@ -486,7 +488,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
               {message.planContent}
             </ReactMarkdown>
           </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">
+          <span className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-2 block">
             {message.timestamp.toLocaleTimeString()}
           </span>
         </div>

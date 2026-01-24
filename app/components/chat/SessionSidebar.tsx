@@ -40,7 +40,7 @@ export default function SessionSidebar({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-black/50 z-40 md:hidden"
+            className="fixed inset-0 top-14 md:top-16 bg-black/50 z-40 md:hidden"
             onClick={onClose}
           />
         )}
@@ -55,13 +55,13 @@ export default function SessionSidebar({
         }}
         transition={{ duration: 0.2, ease: "easeInOut" }}
         className={`
-          h-full h-[100dvh] md:h-full bg-slate-100 dark:bg-slate-800 border-r border-cyan-400/30 dark:border-cyan-500/20
+          h-[calc(100dvh-3.5rem)] md:h-full bg-slate-100 dark:bg-slate-800 border-r border-cyan-400/30 dark:border-cyan-500/20
           flex flex-col transition-colors overflow-hidden
-          fixed md:relative z-50 md:z-auto top-0 left-0
+          fixed md:relative z-50 md:z-auto top-14 md:top-0 left-0
           ${isOpen ? "w-64" : "w-0"}
         `}
       >
-        <div className="w-64 h-full flex flex-col">
+        <div className="w-64 flex-1 flex flex-col overflow-hidden">
           {/* ヘッダー */}
           <div className="p-3 md:p-4 border-b border-cyan-400/30 dark:border-cyan-500/20 flex items-center gap-2">
             <button

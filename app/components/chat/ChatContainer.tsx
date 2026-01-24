@@ -69,7 +69,7 @@ export default function ChatContainer() {
           {isLoadingSession ? (
             <div className="h-full flex flex-col items-center justify-center text-slate-500 dark:text-slate-400">
               <motion.div
-                className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-cyan-400/30 dark:border-cyan-500/30 border-t-cyan-500 rounded-full"
+                className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-slate-300 dark:border-slate-600 border-t-cyan-500 dark:border-t-cyan-400 rounded-full"
                 animate={{ rotate: 360 }}
                 transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
               />

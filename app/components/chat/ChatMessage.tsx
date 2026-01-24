@@ -192,7 +192,7 @@ const planMarkdownComponents: Components = {
     <li className="text-sm text-slate-700 dark:text-slate-300">{children}</li>
   ),
   code: ({ children }) => (
-    <code className="bg-slate-200 dark:bg-slate-700 px-1 py-0.5 rounded text-xs font-mono text-purple-600 dark:text-purple-400">
+    <code className="bg-slate-200 dark:bg-slate-700 px-1 py-0.5 rounded text-xs font-mono text-teal-600 dark:text-teal-400">
       {children}
     </code>
   ),
@@ -330,11 +330,11 @@ export default function ChatMessage({ message }: ChatMessageProps) {
         animate={{ opacity: 1, y: 0 }}
         className="flex justify-start mb-4"
       >
-        <div className="max-w-[90%] w-full p-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-400/40 dark:border-purple-500/30 rounded-2xl rounded-bl-sm shadow-md">
+        <div className="max-w-[90%] w-full p-4 bg-teal-50 dark:bg-teal-900/20 border border-teal-400/40 dark:border-teal-500/30 rounded-2xl rounded-bl-sm shadow-md">
           <div className="flex items-center gap-2 mb-3">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              className="w-5 h-5 text-purple-600 dark:text-purple-400"
+              className="w-5 h-5 text-teal-600 dark:text-teal-400"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -345,7 +345,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
               <line x1="16" y1="13" x2="8" y2="13" />
               <line x1="16" y1="17" x2="8" y2="17" />
             </svg>
-            <span className="text-sm font-medium text-purple-600 dark:text-purple-400">
+            <span className="text-sm font-medium text-teal-600 dark:text-teal-400">
               {message.content}
             </span>
           </div>

@@ -51,7 +51,7 @@ const markdownComponents = {
     <li className="text-sm text-slate-700 dark:text-slate-300">{children}</li>
   ),
   code: ({ children }: { children?: React.ReactNode }) => (
-    <code className="bg-slate-200 dark:bg-slate-700 px-1 py-0.5 rounded text-xs font-mono text-purple-600 dark:text-purple-400">
+    <code className="bg-slate-200 dark:bg-slate-700 px-1 py-0.5 rounded text-xs font-mono text-teal-600 dark:text-teal-400">
       {children}
     </code>
   ),
@@ -69,7 +69,7 @@ const markdownComponents = {
     <em className="italic text-slate-600 dark:text-slate-400">{children}</em>
   ),
   blockquote: ({ children }: { children?: React.ReactNode }) => (
-    <blockquote className="border-l-4 border-purple-400 dark:border-purple-500 pl-3 italic text-slate-600 dark:text-slate-400 my-2">
+    <blockquote className="border-l-4 border-teal-400 dark:border-teal-500 pl-3 italic text-slate-600 dark:text-slate-400 my-2">
       {children}
     </blockquote>
   ),
@@ -110,11 +110,11 @@ export default function PlanPreview({
       animate={{ opacity: 1, y: 0 }}
       className="flex justify-start mb-4"
     >
-      <div className="max-w-[90%] w-full p-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-400/40 dark:border-purple-500/30 rounded-2xl rounded-bl-sm shadow-md">
+      <div className="max-w-[90%] w-full p-4 bg-teal-50 dark:bg-teal-900/20 border border-teal-400/40 dark:border-teal-500/30 rounded-2xl rounded-bl-sm shadow-md">
         <div className="flex items-center gap-2 mb-3">
           <svg
             xmlns="http://www.w3.org/2000/svg"
-            className="w-5 h-5 text-purple-600 dark:text-purple-400"
+            className="w-5 h-5 text-teal-600 dark:text-teal-400"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -125,7 +125,7 @@ export default function PlanPreview({
             <line x1="16" y1="13" x2="8" y2="13" />
             <line x1="16" y1="17" x2="8" y2="17" />
           </svg>
-          <span className="text-sm font-medium text-purple-600 dark:text-purple-400">
+          <span className="text-sm font-medium text-teal-600 dark:text-teal-400">
             プラン
           </span>
         </div>
@@ -133,13 +133,13 @@ export default function PlanPreview({
         {plan.isEditing ? (
           <div className="space-y-3">
             {/* タブ切り替え */}
-            <div className="flex border-b border-purple-300 dark:border-purple-600">
+            <div className="flex border-b border-teal-300 dark:border-teal-600">
               <button
                 type="button"
                 onClick={() => setEditTab("edit")}
                 className={`px-4 py-2 text-sm font-medium transition-colors ${
                   editTab === "edit"
-                    ? "text-purple-600 dark:text-purple-400 border-b-2 border-purple-600 dark:border-purple-400"
+                    ? "text-teal-600 dark:text-teal-400 border-b-2 border-teal-600 dark:border-teal-400"
                     : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
                 }`}
               >
@@ -163,7 +163,7 @@ export default function PlanPreview({
                 onClick={() => setEditTab("preview")}
                 className={`px-4 py-2 text-sm font-medium transition-colors ${
                   editTab === "preview"
-                    ? "text-purple-600 dark:text-purple-400 border-b-2 border-purple-600 dark:border-purple-400"
+                    ? "text-teal-600 dark:text-teal-400 border-b-2 border-teal-600 dark:border-teal-400"
                     : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
                 }`}
               >
@@ -189,11 +189,11 @@ export default function PlanPreview({
               <textarea
                 value={editedContent}
                 onChange={(e) => setEditedContent(e.target.value)}
-                className="w-full h-64 p-3 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg border border-purple-300 dark:border-purple-600 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none resize-none text-sm font-mono scrollbar-thin"
+                className="w-full h-64 p-3 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg border border-teal-300 dark:border-teal-600 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none resize-none text-sm font-mono scrollbar-thin"
                 placeholder="Markdown形式で入力..."
               />
             ) : (
-              <div className="w-full h-64 p-4 bg-white dark:bg-slate-800 rounded-lg border border-purple-300 dark:border-purple-600 overflow-y-auto scrollbar-thin">
+              <div className="w-full h-64 p-4 bg-white dark:bg-slate-800 rounded-lg border border-teal-300 dark:border-teal-600 overflow-y-auto scrollbar-thin">
                 {editedContent ? (
                   <ReactMarkdown components={markdownComponents}>
                     {editedContent}
@@ -209,7 +209,7 @@ export default function PlanPreview({
             <div className="flex gap-2">
               <button
                 onClick={handleSaveEdit}
-                className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium rounded-lg transition-colors"
+                className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white text-sm font-medium rounded-lg transition-colors"
               >
                 保存
               </button>
@@ -235,8 +235,8 @@ export default function PlanPreview({
                 disabled={isConfirming}
                 className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
                   isConfirming
-                    ? "bg-green-400 cursor-not-allowed"
-                    : "bg-green-600 hover:bg-green-500"
+                    ? "bg-emerald-400 cursor-not-allowed"
+                    : "bg-emerald-600 hover:bg-emerald-500"
                 } text-white`}
               >
                 {isConfirming ? (

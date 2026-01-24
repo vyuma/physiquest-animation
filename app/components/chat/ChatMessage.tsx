@@ -1,11 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import ReactMarkdown, { Components } from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { ChatMessage as ChatMessageType } from "@/app/type/apiTypes";
+import { registerVideoToRag } from "@/app/lib/animationApi";
 
 interface ChatMessageProps {
   message: ChatMessageType;
@@ -208,6 +209,133 @@ const planMarkdownComponents: Components = {
   ),
 };
 
+// いいね済みvideoIdをlocalStorageに保存するキー
+const LIKED_VIDEOS_KEY = "physiquest_liked_videos";
+
+// いいね済みvideoIdリストを取得
+const getLikedVideos = (): string[] => {
+  if (typeof window === "undefined") return [];
+  try {
+    const stored = localStorage.getItem(LIKED_VIDEOS_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch {
+    return [];
+  }
+};
+
+// videoIdをいいね済みリストに追加
+const addLikedVideo = (videoId: string): void => {
+  if (typeof window === "undefined") return;
+  try {
+    const liked = getLikedVideos();
+    if (!liked.includes(videoId)) {
+      liked.push(videoId);
+      localStorage.setItem(LIKED_VIDEOS_KEY, JSON.stringify(liked));
+    }
+  } catch (e) {
+    console.error("Failed to save liked video:", e);
+  }
+};
+
+// videoIdがいいね済みかチェック
+const isVideoLiked = (videoId: string): boolean => {
+  return getLikedVideos().includes(videoId);
+};
+
+// 動画メッセージコンポーネント（いいねボタン付き）
+function VideoMessage({ message }: { message: ChatMessageType }) {
+  const [isLiked, setIsLiked] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // 初期化時にlocalStorageからいいね状態を読み込む
+  useEffect(() => {
+    if (message.videoId) {
+      setIsLiked(isVideoLiked(message.videoId));
+    }
+  }, [message.videoId]);
+
+  const handleLike = async () => {
+    if (!message.videoId || isLiked || isLoading) return;
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      await registerVideoToRag(message.videoId);
+      // 成功したらlocalStorageに保存
+      addLikedVideo(message.videoId);
+      setIsLiked(true);
+    } catch (err) {
+      console.error("RAG registration failed:", err);
+      setError(err instanceof Error ? err.message : "登録に失敗しました");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="flex justify-start mb-4"
+    >
+      <div className="max-w-[90%] p-4 bg-slate-100 dark:bg-slate-800 border border-cyan-400/40 dark:border-cyan-500/30 rounded-2xl rounded-bl-sm shadow-md">
+        <p className="text-sm text-cyan-600 dark:text-cyan-400 mb-3">動画が生成されました</p>
+        <video
+          controls
+          className="w-full max-w-lg rounded-xl border border-cyan-400/30 dark:border-cyan-500/20"
+          autoPlay
+          muted
+        >
+          <source src={message.videoUrl} type="video/mp4" />
+        </video>
+        <div className="flex items-center gap-2 mt-3">
+          <a
+            href={message.videoUrl}
+            download="animation.mp4"
+            className="px-3 py-1.5 text-xs bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors"
+          >
+            ダウンロード
+          </a>
+          {message.videoId && (
+            <button
+              onClick={handleLike}
+              disabled={isLiked || isLoading}
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-colors ${
+                isLiked
+                  ? "bg-pink-500 text-white cursor-default"
+                  : isLoading
+                  ? "bg-slate-400 text-white cursor-wait"
+                  : "bg-slate-300 dark:bg-slate-600 hover:bg-pink-400 hover:text-white text-slate-700 dark:text-slate-200"
+              }`}
+              title={isLiked ? "テンプレートに登録済み" : "テンプレートとして登録"}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`}
+                viewBox="0 0 24 24"
+                fill={isLiked ? "currentColor" : "none"}
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+              {isLoading ? "登録中..." : isLiked ? "登録済み" : "いいね"}
+            </button>
+          )}
+        </div>
+        {error && (
+          <p className="text-xs text-red-500 mt-1">{error}</p>
+        )}
+        <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">
+          {message.timestamp.toLocaleTimeString()}
+        </span>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function ChatMessage({ message }: ChatMessageProps) {
   // ユーザーメッセージ
   if (message.type === "user") {
@@ -369,35 +497,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
   // 動画メッセージ
   if (message.type === "video" && message.videoUrl) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex justify-start mb-4"
-      >
-        <div className="max-w-[90%] p-4 bg-slate-100 dark:bg-slate-800 border border-cyan-400/40 dark:border-cyan-500/30 rounded-2xl rounded-bl-sm shadow-md">
-          <p className="text-sm text-cyan-600 dark:text-cyan-400 mb-3">動画が生成されました</p>
-          <video
-            controls
-            className="w-full max-w-lg rounded-xl border border-cyan-400/30 dark:border-cyan-500/20"
-            autoPlay
-            muted
-          >
-            <source src={message.videoUrl} type="video/mp4" />
-          </video>
-          <div className="flex gap-2 mt-3">
-            <a
-              href={message.videoUrl}
-              download="animation.mp4"
-              className="px-3 py-1.5 text-xs bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors"
-            >
-              ダウンロード
-            </a>
-          </div>
-          <span className="text-xs text-slate-500 dark:text-slate-400 mt-2 block">
-            {message.timestamp.toLocaleTimeString()}
-          </span>
-        </div>
-      </motion.div>
+      <VideoMessage message={message} />
     );
   }
 

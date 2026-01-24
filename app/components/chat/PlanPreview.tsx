@@ -56,7 +56,7 @@ const markdownComponents = {
     </code>
   ),
   pre: ({ children }: { children?: React.ReactNode }) => (
-    <pre className="bg-slate-200 dark:bg-slate-700 p-3 rounded-lg overflow-x-auto mb-2">
+    <pre className="bg-slate-200 dark:bg-slate-700 p-3 rounded-lg overflow-x-auto mb-2 code-scrollbar">
       {children}
     </pre>
   ),
@@ -189,11 +189,11 @@ export default function PlanPreview({
               <textarea
                 value={editedContent}
                 onChange={(e) => setEditedContent(e.target.value)}
-                className="w-full h-64 p-3 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg border border-purple-300 dark:border-purple-600 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none resize-none text-sm font-mono"
+                className="w-full h-64 p-3 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg border border-purple-300 dark:border-purple-600 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none resize-none text-sm font-mono scrollbar-thin"
                 placeholder="Markdown形式で入力..."
               />
             ) : (
-              <div className="w-full h-64 p-4 bg-white dark:bg-slate-800 rounded-lg border border-purple-300 dark:border-purple-600 overflow-y-auto">
+              <div className="w-full h-64 p-4 bg-white dark:bg-slate-800 rounded-lg border border-purple-300 dark:border-purple-600 overflow-y-auto scrollbar-thin">
                 {editedContent ? (
                   <ReactMarkdown components={markdownComponents}>
                     {editedContent}
@@ -223,7 +223,7 @@ export default function PlanPreview({
           </div>
         ) : (
           <>
-            <div className="bg-white dark:bg-slate-800 rounded-lg p-4 mb-4 max-h-96 overflow-y-auto prose prose-sm dark:prose-invert prose-slate max-w-none">
+            <div className="bg-white dark:bg-slate-800 rounded-lg p-4 mb-4 max-h-96 overflow-y-auto scrollbar-thin prose prose-sm dark:prose-invert prose-slate max-w-none">
               <ReactMarkdown components={markdownComponents}>
                 {plan.content}
               </ReactMarkdown>

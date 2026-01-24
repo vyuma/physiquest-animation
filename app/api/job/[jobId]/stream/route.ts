@@ -32,21 +32,47 @@ export async function GET(
       async start(controller) {
         const reader = response.body!.getReader();
         const decoder = new TextDecoder();
+        let isClosed = false;
+
+        const safeClose = () => {
+          if (!isClosed) {
+            isClosed = true;
+            try {
+              controller.close();
+            } catch {
+              // Already closed
+            }
+          }
+        };
 
         try {
           while (true) {
             const { done, value } = await reader.read();
-            if (done) break;
+            if (done) {
+              safeClose();
+              break;
+            }
 
-            const text = decoder.decode(value, { stream: true });
-            controller.enqueue(new TextEncoder().encode(text));
+            if (!isClosed) {
+              const text = decoder.decode(value, { stream: true });
+              try {
+                controller.enqueue(new TextEncoder().encode(text));
+              } catch {
+                // Controller closed by client
+                isClosed = true;
+                break;
+              }
+            }
           }
         } catch (error) {
           console.error("Stream error:", error);
+          safeClose();
         } finally {
-          controller.close();
           reader.releaseLock();
         }
+      },
+      cancel() {
+        // Client disconnected
       },
     });
 

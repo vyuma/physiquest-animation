@@ -31,6 +31,8 @@ import {
   generateFromPlan,
   getJobStatus,
 } from "@/app/lib/animationApi";
+import { useAuth } from "@/app/context/AuthContext";
+import * as firestoreService from "@/app/lib/firestore-service";
 
 // generation_idリストのみlocalStorageに保存
 const GENERATION_IDS_KEY = "physiquest_generation_ids";
@@ -178,10 +180,6 @@ const buildMessagesFromApiResponse = async (
   let latestVideoUrl: string | undefined;
   let latestVideoId: string | undefined;
 
-  // デバッグ: APIレスポンスを確認
-  console.log("Session Response:", JSON.stringify(sessionResponse, null, 2));
-  console.log("Prompts Response:", JSON.stringify(promptsResponse, null, 2));
-
   // 動画をedit_countでソート（昇順: 0, 1, 2...）
   const sortedVideos = [...sessionResponse.videos].sort((a, b) => a.edit_count - b.edit_count);
 
@@ -191,9 +189,36 @@ const buildMessagesFromApiResponse = async (
     const prompt = promptsResponse.prompts.find(p => p.trial === video.edit_count + 1);
 
     if (prompt) {
-      const userContent = prompt.trial === 1
-        ? prompt.content || prompt.enhance_prompt
-        : `編集: ${prompt.enhance_prompt}`;
+      // contentとenhance_promptを組み合わせてメッセージを構築
+      let userContent = "";
+
+      if (prompt.trial === 1) {
+        // 初回生成: まずcontentを取得、次にenhance_promptを取得
+        if (prompt.content) {
+          userContent = prompt.content;
+        }
+        // enhance_promptがあり、contentと異なる場合は追加
+        if (prompt.enhance_prompt && prompt.enhance_prompt !== prompt.content) {
+          if (userContent) {
+            userContent = `${userContent}\n\n【生成プロンプト】\n${prompt.enhance_prompt}`;
+          } else {
+            userContent = prompt.enhance_prompt;
+          }
+        }
+      } else {
+        // 編集: まずcontentを取得、次にenhance_promptを取得
+        if (prompt.content) {
+          userContent = `User: ${prompt.content}`;
+        }
+        // enhance_promptがあり、contentと異なる場合は追加
+        if (prompt.enhance_prompt && prompt.enhance_prompt !== prompt.content) {
+          if (userContent) {
+            userContent = `${userContent}\n\n【生成プロンプト】\n${prompt.enhance_prompt}`;
+          } else {
+            userContent = `User: ${prompt.enhance_prompt}`;
+          }
+        }
+      }
 
       if (userContent) {
         messages.push({
@@ -234,6 +259,7 @@ export const VideoGenerationProvider = ({
 }: {
   children: ReactNode;
 }) => {
+  const { user, loading: authLoading } = useAuth();
   const [sessions, setSessions] = useState<GenerationSession[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -244,11 +270,80 @@ export const VideoGenerationProvider = ({
   // ロード中/ロード済みのセッションIDを追跡（無限ループ防止）
   const loadingSessionsRef = useRef<Set<number>>(new Set());
   const loadedSessionsRef = useRef<Set<number>>(new Set());
+  // Firestoreへの保存を追跡
+  const savingToFirestoreRef = useRef<Set<string>>(new Set());
 
   // セッションをjobIdで検索するヘルパー
   const findSessionByJobId = useCallback((jobId: string) => {
     return sessions.find((s) => s.jobId === jobId);
   }, [sessions]);
+
+  // Firestoreにセッションを保存（ログイン時のみ）
+  const saveSessionToFirestore = useCallback(async (session: GenerationSession) => {
+    if (!user || !session.generationId) return;
+
+    const sessionId = session.generationId.toString();
+    if (savingToFirestoreRef.current.has(sessionId)) return;
+
+    savingToFirestoreRef.current.add(sessionId);
+    try {
+      await firestoreService.saveSession(user.uid, session);
+
+      // メッセージも保存（progressタイプ以外）
+      const messagesToSave = session.messages.filter(m => m.type !== "progress");
+      for (const message of messagesToSave) {
+        await firestoreService.addMessage(user.uid, sessionId, message);
+      }
+    } catch (error) {
+      console.error("Failed to save session to Firestore:", error);
+    } finally {
+      savingToFirestoreRef.current.delete(sessionId);
+    }
+  }, [user]);
+
+  // Firestoreのセッションを更新
+  const updateSessionInFirestore = useCallback(async (
+    sessionId: number,
+    updates: Partial<{
+      generationId: number | null;
+      title: string;
+      status: JobStatus | "idle";
+      phase: SessionPhase;
+      jobId: string | null;
+      videoId: string | null;
+      plan: PlanInfo | null;
+    }>
+  ) => {
+    if (!user || sessionId < 0) return;
+
+    try {
+      await firestoreService.updateSession(user.uid, sessionId.toString(), updates);
+    } catch (error) {
+      console.error("Failed to update session in Firestore:", error);
+    }
+  }, [user]);
+
+  // Firestoreにメッセージを追加
+  const addMessageToFirestore = useCallback(async (
+    sessionId: number,
+    message: ChatMessage
+  ) => {
+    if (!user || sessionId < 0 || message.type === "progress") return;
+
+    try {
+      await firestoreService.addMessage(user.uid, sessionId.toString(), message);
+    } catch (error) {
+      console.error("Failed to add message to Firestore:", error);
+    }
+  }, [user]);
+
+  // ユーザーをrefで追跡（コールバックの安定性のため）
+  const userRef = useRef(user);
+  userRef.current = user;
+
+  // currentSessionIdをrefで追跡（コールバック内で参照するため）
+  const currentSessionIdRef = useRef(currentSessionId);
+  currentSessionIdRef.current = currentSessionId;
 
   // 進捗更新のハンドラー
   const handleProgress = useCallback((result: JobStreamResult) => {
@@ -334,8 +429,21 @@ export const VideoGenerationProvider = ({
         clearSessionState(newGenerationId);
       }
 
-      setSessions((prev) =>
-        prev.map((s) => {
+      // 現在のセッションIDが変更される場合に備えて追跡
+      let oldSessionId: number | null = null;
+      let needsCurrentSessionUpdate = false;
+
+      setSessions((prev) => {
+        // 該当セッションを見つけて、currentSessionIdの更新が必要か確認
+        const targetSession = prev.find((s) => s.jobId === jobId);
+        if (targetSession && targetSession.generationId === currentSessionIdRef.current) {
+          if (newGenerationId && newGenerationId !== targetSession.generationId) {
+            oldSessionId = targetSession.generationId;
+            needsCurrentSessionUpdate = true;
+          }
+        }
+
+        return prev.map((s) => {
           if (s.jobId === jobId) {
             const messagesWithoutProgress = s.messages.filter((m) => m.type !== "progress");
             const isEdit = s.generationId !== null && s.generationId > 0;
@@ -354,7 +462,8 @@ export const VideoGenerationProvider = ({
               clearSessionState(s.generationId);
             }
 
-            return {
+            const currentUser = userRef.current;
+            const updatedSession: GenerationSession = {
               ...s,
               generationId: newGenerationId ?? s.generationId,
               status: "completed" as const,
@@ -364,15 +473,54 @@ export const VideoGenerationProvider = ({
               jobId: null,
               messages: [...messagesWithoutProgress, newMessage],
             };
+
+            // Firestoreに保存（ジョブセッションの移行を含む）
+            if (currentUser && updatedSession.generationId && updatedSession.generationId > 0) {
+              // まずジョブセッションから正式なセッションに移行
+              firestoreService.migrateJobSessionToGenerationId(
+                currentUser.uid,
+                jobId,
+                updatedSession.generationId,
+                {
+                  status: "completed",
+                  phase: "completed",
+                  videoId,
+                }
+              ).then(() => {
+                // 移行後に動画メッセージを追加
+                return firestoreService.addMessage(
+                  currentUser.uid,
+                  updatedSession.generationId!.toString(),
+                  newMessage
+                );
+              }).catch(console.error);
+            }
+
+            return updatedSession;
           }
           return s;
-        })
-      );
+        });
+      });
+
+      // currentSessionIdを新しいIDに更新
+      if (needsCurrentSessionUpdate && newGenerationId) {
+        setCurrentSessionId(newGenerationId);
+      }
     } catch (error) {
       console.error("Failed to fetch video:", error);
       // エラー時もセッションを更新
-      setSessions((prev) =>
-        prev.map((s) => {
+      let errorNeedsCurrentSessionUpdate = false;
+
+      setSessions((prev) => {
+        // 該当セッションを見つけて、currentSessionIdの更新が必要か確認
+        const targetSession = prev.find((s) => s.jobId === jobId);
+        if (targetSession && targetSession.generationId === currentSessionIdRef.current) {
+          if (newGenerationId && newGenerationId !== targetSession.generationId) {
+            errorNeedsCurrentSessionUpdate = true;
+          }
+        }
+
+        return prev.map((s) => {
           if (s.jobId === jobId) {
             const messagesWithoutProgress = s.messages.filter((m) => m.type !== "progress");
 
@@ -381,28 +529,56 @@ export const VideoGenerationProvider = ({
               clearSessionState(s.generationId);
             }
 
+            const errorMessage: ChatMessage = {
+              id: generateId(),
+              type: "error" as const,
+              content: "動画の取得に失敗しました",
+              timestamp: new Date(),
+            };
+
+            // Firestoreに保存（ジョブセッションの移行を含む）
+            const currentUser = userRef.current;
+            if (currentUser) {
+              const finalGenerationId = newGenerationId ?? s.generationId;
+              if (finalGenerationId && finalGenerationId > 0) {
+                firestoreService.migrateJobSessionToGenerationId(
+                  currentUser.uid,
+                  jobId,
+                  finalGenerationId,
+                  {
+                    status: "failed",
+                    phase: "failed",
+                  }
+                ).catch(console.error);
+              } else {
+                // generation_idがない場合はジョブセッションを直接更新
+                firestoreService.updateSession(currentUser.uid, `job_${jobId}`, {
+                  status: "failed",
+                  phase: "failed",
+                  jobId: null,
+                }).catch(console.error);
+              }
+            }
+
             return {
               ...s,
               generationId: newGenerationId ?? s.generationId,
               status: "failed" as const,
               phase: "failed" as const,
               jobId: null,
-              messages: [
-                ...messagesWithoutProgress,
-                {
-                  id: generateId(),
-                  type: "error" as const,
-                  content: "動画の取得に失敗しました",
-                  timestamp: new Date(),
-                },
-              ],
+              messages: [...messagesWithoutProgress, errorMessage],
             };
           }
           return s;
-        })
-      );
+        });
+      });
+
+      // currentSessionIdを新しいIDに更新（エラー時）
+      if (errorNeedsCurrentSessionUpdate && newGenerationId) {
+        setCurrentSessionId(newGenerationId);
+      }
     }
-  }, []);
+  }, []); // refを使用しているため安定
 
   // エラーハンドラー
   const handleError = useCallback((result: JobStreamResult) => {
@@ -416,26 +592,44 @@ export const VideoGenerationProvider = ({
             clearSessionState(s.generationId);
           }
 
+          const errorMessage: ChatMessage = {
+            id: generateId(),
+            type: "error" as const,
+            content: result.error || "エラーが発生しました",
+            timestamp: new Date(),
+          };
+
+          // Firestoreに保存（ジョブセッションがある場合は更新）
+          const currentUser = userRef.current;
+          if (currentUser) {
+            if (s.generationId && s.generationId > 0) {
+              firestoreService.updateSession(currentUser.uid, s.generationId.toString(), {
+                status: "failed",
+                phase: "failed",
+                jobId: null,
+              }).catch(console.error);
+            } else if (result.jobId) {
+              // フル生成のエラー（generation_idがまだない）
+              firestoreService.updateSession(currentUser.uid, `job_${result.jobId}`, {
+                status: "failed",
+                phase: "failed",
+                jobId: null,
+              }).catch(console.error);
+            }
+          }
+
           return {
             ...s,
             status: "failed" as const,
             phase: "failed" as const,
             jobId: null,
-            messages: [
-              ...messagesWithoutProgress,
-              {
-                id: generateId(),
-                type: "error" as const,
-                content: result.error || "エラーが発生しました",
-                timestamp: new Date(),
-              },
-            ],
+            messages: [...messagesWithoutProgress, errorMessage],
           };
         }
         return s;
       })
     );
-  }, []);
+  }, []); // refを使用しているため安定
 
   // マルチジョブストリーム
   const { startWatching, stopWatching } = useMultiJobStream({
@@ -444,39 +638,152 @@ export const VideoGenerationProvider = ({
     onError: handleError,
   });
 
-  // 初回マウント時にgeneration_idリストを読み込み
+  // startWatchingをrefで追跡
+  const startWatchingRef = useRef(startWatching);
+  startWatchingRef.current = startWatching;
+
+  // Firestoreからセッションを読み込み（ログイン時）
+  const loadSessionsFromFirestore = useCallback(async () => {
+    const currentUser = userRef.current;
+    if (!currentUser) return;
+
+    try {
+      setIsLoadingSession(true);
+      const firestoreSessions = await firestoreService.getUserSessions(currentUser.uid);
+
+      // ジョブセッション（generationIdがnull）に一時IDを割り当て
+      const processedSessions = firestoreSessions.map((session, index) => {
+        if (session.generationId === null && session.jobId) {
+          // ジョブセッションには一時的な負のIDを割り当て
+          return {
+            ...session,
+            generationId: -(Date.now() + index),
+          };
+        }
+        return session;
+      });
+
+      // アクティブなジョブを持つセッションを監視
+      for (const session of processedSessions) {
+        if (session.jobId && (session.status === "pending" || session.status === "running")) {
+          try {
+            const jobStatus = await getJobStatus(session.jobId);
+            if (jobStatus.status === "pending" || jobStatus.status === "running") {
+              startWatchingRef.current(session.jobId);
+            }
+          } catch {
+            // ジョブが見つからない場合は状態をリセット
+            const sessionIdInFirestore = session.generationId && session.generationId > 0
+              ? session.generationId.toString()
+              : `job_${session.jobId}`;
+            await firestoreService.updateSession(currentUser.uid, sessionIdInFirestore, {
+              status: "idle",
+              jobId: null,
+            });
+          }
+        }
+      }
+
+      setSessions(processedSessions);
+      setGenerationIds(processedSessions
+        .filter(s => s.generationId && s.generationId > 0)
+        .map(s => s.generationId as number)
+      );
+
+      if (processedSessions.length > 0 && processedSessions[0].generationId) {
+        setCurrentSessionId(processedSessions[0].generationId);
+      }
+    } catch (error) {
+      console.error("Failed to load sessions from Firestore:", error);
+    } finally {
+      setIsLoadingSession(false);
+    }
+  }, []); // 依存配列を空に - refを使用しているため安定
+
+  // 初回マウント時の処理（一度だけ実行）
   useEffect(() => {
-    const ids = loadGenerationIds();
-    setGenerationIds(ids);
+    if (authLoading) return;
+    if (mounted) return; // 既にマウント済みならスキップ
 
-    const initialSessions: GenerationSession[] = ids.map((id) => ({
-      generationId: id,
-      title: `セッション ${id}`,
-      createdAt: new Date(),
-      messages: [],
-      status: "idle" as const,
-      jobId: null,
-    }));
-    setSessions(initialSessions);
+    if (user) {
+      // ログイン済み: Firestoreから読み込み
+      loadSessionsFromFirestore();
+    } else {
+      // 未ログイン: localStorageから読み込み
+      const ids = loadGenerationIds();
+      setGenerationIds(ids);
 
-    if (ids.length > 0) {
-      setCurrentSessionId(ids[0]);
+      const initialSessions: GenerationSession[] = ids.map((id) => ({
+        generationId: id,
+        title: `セッション ${id}`,
+        createdAt: new Date(),
+        messages: [],
+        status: "idle" as const,
+        jobId: null,
+      }));
+      setSessions(initialSessions);
+
+      if (ids.length > 0) {
+        setCurrentSessionId(ids[0]);
+      }
     }
     setMounted(true);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading]); // user変更時は別のuseEffectで処理、mountedは意図的に除外
 
-  // generation_idリストの変更をlocalStorageに保存
+  // ログイン状態が変わった時の処理
+  const prevUserRef = useRef<string | null>(null);
   useEffect(() => {
-    if (mounted) {
+    if (authLoading || !mounted) return;
+
+    const prevUserId = prevUserRef.current;
+    const currentUserId = user?.uid || null;
+
+    // ユーザーが変わった場合
+    if (prevUserId !== currentUserId) {
+      prevUserRef.current = currentUserId;
+
+      if (currentUserId) {
+        // ログイン: Firestoreから読み込み
+        loadSessionsFromFirestore();
+      } else {
+        // ログアウト: localStorageに戻る
+        loadedSessionsRef.current.clear();
+        const ids = loadGenerationIds();
+        setGenerationIds(ids);
+
+        const initialSessions: GenerationSession[] = ids.map((id) => ({
+          generationId: id,
+          title: `セッション ${id}`,
+          createdAt: new Date(),
+          messages: [],
+          status: "idle" as const,
+          jobId: null,
+        }));
+        setSessions(initialSessions);
+
+        if (ids.length > 0) {
+          setCurrentSessionId(ids[0]);
+        } else {
+          setCurrentSessionId(null);
+        }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, authLoading, mounted]); // loadSessionsFromFirestoreは安定しているので除外
+
+  // generation_idリストの変更をlocalStorageに保存（未ログイン時のみ）
+  useEffect(() => {
+    if (mounted && !user) {
       // 正のIDのみ保存（一時セッションは除外）
       const validIds = generationIds.filter((id) => id > 0);
       saveGenerationIds(validIds);
     }
-  }, [generationIds, mounted]);
+  }, [generationIds, mounted, user]);
 
-  // セッション中間状態の自動保存
+  // セッション中間状態の自動保存（未ログイン時のみ）
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || user) return;
 
     // 各セッションの中間状態を保存
     sessions.forEach((session) => {
@@ -498,14 +805,14 @@ export const VideoGenerationProvider = ({
         clearSessionState(session.generationId);
       }
     });
-  }, [sessions, mounted]);
+  }, [sessions, mounted, user]);
 
   // マウント時に古い状態をクリーンアップ
   useEffect(() => {
-    if (mounted) {
+    if (mounted && !user) {
       cleanupOldStates();
     }
-  }, [mounted]);
+  }, [mounted, user]);
 
   // サーバーからセッション情報を読み込み（中間状態の復元を含む）
   const loadSessionFromServer = useCallback(async (generationId: number) => {
@@ -520,8 +827,9 @@ export const VideoGenerationProvider = ({
     loadingSessionsRef.current.add(generationId);
     setIsLoadingSession(true);
     try {
-      // 1. localStorageから中間状態を復元
-      const savedState = loadSessionState(generationId);
+      // 1. localStorageから中間状態を復元（未ログイン時のみ）
+      const currentUser = userRef.current;
+      const savedState = !currentUser ? loadSessionState(generationId) : null;
 
       // 2. サーバーからセッション情報を取得
       const [sessionResponse, promptsResponse] = await Promise.all([
@@ -572,7 +880,7 @@ export const VideoGenerationProvider = ({
               });
 
               // SSE監視を再開
-              startWatching(jobId);
+              startWatchingRef.current(jobId);
             } else if (jobStatus.status === "completed" && jobStatus.result?.video_id) {
               // ジョブが完了していれば動画を取得（messages/videoUrlは既に取得済みのはず）
               finalPhase = "completed";
@@ -671,7 +979,7 @@ export const VideoGenerationProvider = ({
       loadedSessionsRef.current.add(generationId);
       setIsLoadingSession(false);
     }
-  }, [startWatching]);
+  }, []); // refを使用しているため安定
 
   // currentSessionIdが変更されたときにサーバーからセッションを読み込み
   useEffect(() => {
@@ -731,7 +1039,7 @@ export const VideoGenerationProvider = ({
 
   // セッション削除
   const deleteSession = useCallback(
-    (sessionId: number) => {
+    async (sessionId: number) => {
       // 実行中のジョブがあれば監視を停止
       const session = sessions.find((s) => s.generationId === sessionId);
       if (session?.jobId) {
@@ -741,6 +1049,15 @@ export const VideoGenerationProvider = ({
       setSessions((prev) => prev.filter((s) => s.generationId !== sessionId));
       if (sessionId > 0) {
         setGenerationIds((prev) => prev.filter((id) => id !== sessionId));
+
+        // Firestoreからも削除
+        if (user) {
+          try {
+            await firestoreService.deleteSession(user.uid, sessionId.toString());
+          } catch (error) {
+            console.error("Failed to delete session from Firestore:", error);
+          }
+        }
       }
 
       if (currentSessionId === sessionId) {
@@ -748,7 +1065,7 @@ export const VideoGenerationProvider = ({
         setCurrentSessionId(remaining.length > 0 ? remaining[0].generationId : null);
       }
     },
-    [currentSessionId, sessions, stopWatching]
+    [currentSessionId, sessions, stopWatching, user]
   );
 
   // 現在のセッションを取得
@@ -772,7 +1089,7 @@ export const VideoGenerationProvider = ({
         const userMessage: ChatMessage = {
           id: generateId(),
           type: "user",
-          content: `編集: ${content}`,
+          content: `User: ${content}`,
           timestamp: new Date(),
         };
 
@@ -788,6 +1105,9 @@ export const VideoGenerationProvider = ({
           })
         );
 
+        // Firestoreにメッセージを追加
+        addMessageToFirestore(sessionId, userMessage);
+
         try {
           const response = await createEditJob({
             generation_id: sessionId,
@@ -797,12 +1117,22 @@ export const VideoGenerationProvider = ({
 
           const jobId = response.job_id;
 
+          // 【重要】ジョブIDを即座に保存（リロード耐性）
+          if (user) {
+            await firestoreService.updateSession(user.uid, sessionId.toString(), {
+              status: "pending",
+              phase: "generating",
+              jobId,
+            });
+          }
+
           setSessions((prev) =>
             prev.map((s) => {
               if (s.generationId === sessionId) {
                 return {
                   ...s,
                   status: "pending" as const,
+                  phase: "generating" as const,
                   jobId,
                   messages: [
                     ...s.messages,
@@ -821,21 +1151,20 @@ export const VideoGenerationProvider = ({
 
           startWatching(jobId);
         } catch (error) {
+          const errorMessage: ChatMessage = {
+            id: generateId(),
+            type: "error" as const,
+            content: error instanceof Error ? error.message : "編集に失敗しました",
+            timestamp: new Date(),
+          };
+
           setSessions((prev) =>
             prev.map((s) => {
               if (s.generationId === sessionId) {
                 return {
                   ...s,
                   status: "failed" as const,
-                  messages: [
-                    ...s.messages,
-                    {
-                      id: generateId(),
-                      type: "error" as const,
-                      content: error instanceof Error ? error.message : "編集に失敗しました",
-                      timestamp: new Date(),
-                    },
-                  ],
+                  messages: [...s.messages, errorMessage],
                 };
               }
               return s;
@@ -917,13 +1246,39 @@ export const VideoGenerationProvider = ({
               }
               return prev;
             });
+
+            // Firestoreに保存
+            if (user) {
+              const sessionToSave: GenerationSession = {
+                generationId: planResponse.generation_id,
+                title: content.slice(0, 30) + (content.length > 30 ? "..." : ""),
+                createdAt: new Date(),
+                messages: [userMessage],
+                status: "idle",
+                phase: "plan_review",
+                plan: {
+                  content: planResponse.plan,
+                  generationId: planResponse.generation_id,
+                  isEditing: false,
+                },
+                jobId: null,
+              };
+              await firestoreService.saveSession(user.uid, sessionToSave);
+              await firestoreService.addMessage(user.uid, planResponse.generation_id.toString(), userMessage);
+            }
+          }
+
+          // 一時IDから正式IDに更新
+          const newGenerationId = planResponse.generation_id ?? targetSessionId;
+
+          // currentSessionIdも更新（重要：これがないとセッションが見つからなくなる）
+          if (newGenerationId !== targetSessionId) {
+            setCurrentSessionId(newGenerationId);
           }
 
           setSessions((prev) =>
             prev.map((s) => {
               if (s.generationId === targetSessionId) {
-                // 一時IDから正式IDに更新
-                const newGenerationId = planResponse.generation_id ?? s.generationId;
                 const messagesWithoutSystem = s.messages.filter((m) =>
                   !(m.type === "system" && m.content === "プランを作成中...")
                 );
@@ -981,6 +1336,23 @@ export const VideoGenerationProvider = ({
           const response = await createFullGenerationJob(content);
           const jobId = response.job_id;
 
+          // 【重要】ジョブIDを即座にFirestoreに保存（リロード耐性）
+          // job_idをキーとしてセッションを保存（generation_idが確定したら移行）
+          if (user) {
+            const tempSessionForFirestore: GenerationSession = {
+              generationId: null, // まだ未確定
+              title: content.slice(0, 30) + (content.length > 30 ? "..." : ""),
+              createdAt: new Date(),
+              messages: [userMessage],
+              status: "pending",
+              phase: "generating",
+              jobId,
+            };
+            await firestoreService.saveSessionWithJobId(user.uid, tempSessionForFirestore, jobId);
+            // ユーザーメッセージも保存
+            await firestoreService.addMessage(user.uid, `job_${jobId}`, userMessage);
+          }
+
           // セッションにジョブIDを設定してSSE監視開始
           setSessions((prev) =>
             prev.map((s) => {
@@ -1031,7 +1403,7 @@ export const VideoGenerationProvider = ({
         }
       }
     },
-    [currentSessionId, sessions, startWatching]
+    [currentSessionId, sessions, startWatching, user, addMessageToFirestore]
   );
 
   // 動画編集
@@ -1049,7 +1421,7 @@ export const VideoGenerationProvider = ({
       const userMessage: ChatMessage = {
         id: generateId(),
         type: "user",
-        content: `編集: ${enhancePrompt}`,
+        content: `User: ${enhancePrompt}`,
         timestamp: new Date(),
       };
 
@@ -1065,6 +1437,9 @@ export const VideoGenerationProvider = ({
         })
       );
 
+      // Firestoreにメッセージを追加
+      addMessageToFirestore(sessionId, userMessage);
+
       try {
         const response = await createEditJob({
           generation_id: currentSession.generationId,
@@ -1074,12 +1449,22 @@ export const VideoGenerationProvider = ({
 
         const jobId = response.job_id;
 
+        // 【重要】ジョブIDを即座に保存（リロード耐性）
+        if (user) {
+          await firestoreService.updateSession(user.uid, sessionId.toString(), {
+            status: "pending",
+            phase: "generating",
+            jobId,
+          });
+        }
+
         setSessions((prev) =>
           prev.map((s) => {
             if (s.generationId === sessionId) {
               return {
                 ...s,
                 status: "pending" as const,
+                phase: "generating" as const,
                 jobId,
                 messages: [
                   ...s.messages,
@@ -1120,7 +1505,7 @@ export const VideoGenerationProvider = ({
         );
       }
     },
-    [getCurrentSession, startWatching]
+    [getCurrentSession, startWatching, user, addMessageToFirestore]
   );
 
   // プランを確認して動画生成を開始
@@ -1134,6 +1519,15 @@ export const VideoGenerationProvider = ({
     const sessionId = currentSession.generationId;
     const planContent = currentSession.plan.content;
 
+    // プランメッセージを作成
+    const planMessage: ChatMessage = {
+      id: generateId(),
+      type: "plan" as const,
+      content: "確定されたプラン",
+      planContent: planContent,
+      timestamp: new Date(),
+    };
+
     // 生成中状態に更新（プランをメッセージとして保存）
     setSessions((prev) =>
       prev.map((s) => {
@@ -1144,13 +1538,7 @@ export const VideoGenerationProvider = ({
             plan: null, // プランはメッセージに保存されるのでnullに
             messages: [
               ...s.messages,
-              {
-                id: generateId(),
-                type: "plan" as const,
-                content: "確定されたプラン",
-                planContent: planContent,
-                timestamp: new Date(),
-              },
+              planMessage,
               {
                 id: generateId(),
                 type: "system" as const,
@@ -1164,12 +1552,26 @@ export const VideoGenerationProvider = ({
       })
     );
 
+    // Firestoreにプランメッセージを追加
+    if (sessionId > 0) {
+      addMessageToFirestore(sessionId, planMessage);
+    }
+
     try {
       const response = await generateFromPlan(sessionId, planContent);
 
       if (response.video_id) {
         // 同期APIの場合、直接動画取得
         const videoUrl = await getAnimation(response.video_id);
+
+        const videoMessage: ChatMessage = {
+          id: generateId(),
+          type: "video" as const,
+          content: "動画が生成されました",
+          timestamp: new Date(),
+          videoUrl,
+          videoId: response.video_id,
+        };
 
         setSessions((prev) =>
           prev.map((s) => {
@@ -1183,24 +1585,35 @@ export const VideoGenerationProvider = ({
                 phase: "completed" as const,
                 videoUrl,
                 videoId: response.video_id,
-                messages: [
-                  ...messagesFiltered,
-                  {
-                    id: generateId(),
-                    type: "video" as const,
-                    content: "動画が生成されました",
-                    timestamp: new Date(),
-                    videoUrl,
-                    videoId: response.video_id,
-                  },
-                ],
+                messages: [...messagesFiltered, videoMessage],
               };
             }
             return s;
           })
         );
+
+        // Firestoreに保存
+        if (user && sessionId > 0) {
+          await firestoreService.updateSession(user.uid, sessionId.toString(), {
+            status: "completed",
+            phase: "completed",
+            videoId: response.video_id,
+            plan: null,
+          });
+          await firestoreService.addMessage(user.uid, sessionId.toString(), videoMessage);
+        }
       } else if (response.job_id) {
         // 非同期ジョブの場合
+        // 【重要】ジョブIDを即座に保存（リロード耐性）
+        if (user && sessionId > 0) {
+          await firestoreService.updateSession(user.uid, sessionId.toString(), {
+            status: "pending",
+            phase: "generating",
+            jobId: response.job_id,
+            plan: null,
+          });
+        }
+
         setSessions((prev) =>
           prev.map((s) => {
             if (s.generationId === sessionId) {
@@ -1240,7 +1653,7 @@ export const VideoGenerationProvider = ({
         })
       );
     }
-  }, [getCurrentSession, startWatching]);
+  }, [getCurrentSession, startWatching, user, addMessageToFirestore]);
 
   // プラン編集モードに入る
   const editPlan = useCallback(() => {
@@ -1272,15 +1685,24 @@ export const VideoGenerationProvider = ({
     setSessions((prev) =>
       prev.map((s) => {
         if (s.generationId === sessionId && s.plan) {
+          const updatedPlan = { ...s.plan, content, isEditing: false };
+
+          // Firestoreに保存
+          if (user && sessionId && sessionId > 0) {
+            firestoreService.updateSession(user.uid, sessionId.toString(), {
+              plan: updatedPlan,
+            }).catch(console.error);
+          }
+
           return {
             ...s,
-            plan: { ...s.plan, content, isEditing: false },
+            plan: updatedPlan,
           };
         }
         return s;
       })
     );
-  }, [getCurrentSession]);
+  }, [getCurrentSession, user]);
 
   // プランをキャンセル
   const cancelPlan = useCallback(() => {
@@ -1289,6 +1711,13 @@ export const VideoGenerationProvider = ({
 
     const sessionId = currentSession.generationId;
 
+    const cancelMessage: ChatMessage = {
+      id: generateId(),
+      type: "system" as const,
+      content: "プランをキャンセルしました。",
+      timestamp: new Date(),
+    };
+
     setSessions((prev) =>
       prev.map((s) => {
         if (s.generationId === sessionId) {
@@ -1296,21 +1725,21 @@ export const VideoGenerationProvider = ({
             ...s,
             phase: "idle" as const,
             plan: null,
-            messages: [
-              ...s.messages,
-              {
-                id: generateId(),
-                type: "system" as const,
-                content: "プランをキャンセルしました。",
-                timestamp: new Date(),
-              },
-            ],
+            messages: [...s.messages, cancelMessage],
           };
         }
         return s;
       })
     );
-  }, [getCurrentSession]);
+
+    // Firestoreに保存
+    if (user && sessionId && sessionId > 0) {
+      firestoreService.updateSession(user.uid, sessionId.toString(), {
+        phase: "idle",
+        plan: null,
+      }).catch(console.error);
+    }
+  }, [getCurrentSession, user]);
 
   // isLoadingは現在のセッションがジョブ実行中かどうか
   const currentSession = sessions.find((s) => s.generationId === currentSessionId);
